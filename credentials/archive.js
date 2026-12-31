@@ -23,7 +23,7 @@ const groups = [...document.querySelectorAll('details.platform')].map(panel => {
         const collection = row.closest('.collection')?.querySelector('summary')?.textContent.split(' (')[0];
         const kind = collection?.split(' ')[0];
         const topic = topics.find(button => button.dataset.filter === row.dataset.topic);
-        const badge = Boolean(row.querySelector('[data-issuer] img'));
+        const badge = Boolean(row.closest('.credentials') && row.querySelector('img'));
         const text = normalize([...context, badge ? 'digital badges' : '', collection, kind && kind + 's', topic?.textContent, row.dataset.keywords,
             row.querySelector('strong').textContent, row.querySelector('.focus, .note')?.textContent].join(' '));
         return {
