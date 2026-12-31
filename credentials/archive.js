@@ -15,11 +15,15 @@ function normalize(value) {
 const groups = [...document.querySelectorAll('details.platform')].map(panel => {
     const heading = panel.querySelector('h2 span').textContent;
     const tally = panel.querySelector('h2 small');
-    const context = [heading, panel.dataset.label, panel.dataset.keywords, panel.querySelector('.meta').textContent];
+    // A platform summary may mention several collections. Index only the one each row belongs to.
+    const meta = panel.querySelector('.meta');
+    const shared = panel.querySelector('.collection') ? meta.querySelector('time')?.textContent : meta.textContent;
+    const context = [heading, panel.dataset.label, panel.dataset.keywords, shared];
     const records = [...panel.querySelectorAll('li')].map(row => {
-        const collection = row.closest('.collection')?.querySelector('summary')?.textContent;
+        const collection = row.closest('.collection')?.querySelector('summary')?.textContent.split(' (')[0];
+        const kind = collection?.split(' ')[0];
         const topic = topics.find(button => button.dataset.filter === row.dataset.topic);
-        const text = normalize([...context, collection, topic?.textContent, row.dataset.keywords,
+        const text = normalize([...context, collection, kind && kind + 's', topic?.textContent, row.dataset.keywords,
             row.querySelector('strong').textContent, row.querySelector('.focus, .note')?.textContent].join(' '));
         return {
             row, text: ' ' + text,
@@ -60,7 +64,6 @@ function showRecord(record, words, mode) {
     if (mode === 'issuer' && !record.issuer) return false;
     if (mode === 'pdf' && !record.pdf) return false;
     if (mode === 'listing' && (record.issuer || record.pdf)) return false;
-    if (topic !== 'all' && record.row.dataset.topic && record.row.dataset.topic !== topic) return false;
     // Match short terms like AI or IOC at word boundaries, not in the middle of a word.
     return words.every(word => record.text.includes(word.length <= 3 ? ' ' + word : word));
 }
@@ -73,12 +76,16 @@ function render() {
     for (const group of groups) {
         const {panel, records, tally, caption} = group;
         let found = 0;
+        let available = 0;
         for (const record of records) {
-            record.row.hidden = !showRecord(record, words, evidence.value);
+            const eligible = showRecord(record, words, evidence.value);
+            if (eligible) available++;
+            const category = record.row.dataset.topic;
+            record.row.hidden = !eligible || (topic !== 'all' && category && category !== topic);
             if (!record.row.hidden) found++;
         }
-        group.update(found);
-        all += found;
+        group.update(available);
+        all += available;
         const selected = active === panel.id;
         panel.hidden = !found || (active !== 'all' && !selected);
         if (!panel.hidden) visible += found;
