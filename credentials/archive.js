@@ -23,10 +23,12 @@ const groups = [...document.querySelectorAll('details.platform')].map(panel => {
         const collection = row.closest('.collection')?.querySelector('summary')?.textContent.split(' (')[0];
         const kind = collection?.split(' ')[0];
         const topic = topics.find(button => button.dataset.filter === row.dataset.topic);
-        const text = normalize([...context, collection, kind && kind + 's', topic?.textContent, row.dataset.keywords,
+        const badge = Boolean(row.querySelector('[data-issuer] img'));
+        const text = normalize([...context, badge ? 'digital badges' : '', collection, kind && kind + 's', topic?.textContent, row.dataset.keywords,
             row.querySelector('strong').textContent, row.querySelector('.focus, .note')?.textContent].join(' '));
         return {
             row, text: ' ' + text,
+            badge,
             issuer: Boolean(row.querySelector('[data-issuer]')),
             pdf: Boolean(row.querySelector('[data-pdf]'))
         };
@@ -61,6 +63,7 @@ for (const group of groups) {
 }
 
 function showRecord(record, words, mode) {
+    if (mode === 'badge' && !record.badge) return false;
     if (mode === 'issuer' && !record.issuer) return false;
     if (mode === 'pdf' && !record.pdf) return false;
     if (mode === 'listing' && (record.issuer || record.pdf)) return false;
